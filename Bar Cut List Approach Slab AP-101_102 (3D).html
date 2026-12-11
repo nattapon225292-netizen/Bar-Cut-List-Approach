@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bar Cut List Approach Slab AP-101/102</title>
+<meta name="claude:search" content="เครื่องคำนวณ Bar cut list พร้อมโมเดล 3 มิติของแผ่นพื้นรอยต่อสะพาน (Approach Slab) กรมทางหลวง AP-101 AP-102 Skew 0-45 องศา">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: เอกสารวิศวกรรม ชัด แม่น เป็นงาน
+   IDEA: แผ่น Bar Bending Schedule ที่มีแบบด้านข้างเข็มขีดตามจริง
+   PICTURE: รูปด้านข้างเข็มสเกลตามความยาวที่เลือก แสดงโซนปลอกและท่อนต่อ
+   COLOUR+TYPE: กระดาษขาว หมึกน้ำเงินแบบ + แถบผลลัพธ์สีเขียวมิ้นต์; Sarabun
+   LAYOUT: ตัวเลือกซ้าย ผลรวมใหญ่ขวา, รูปเข็มเต็มกว้าง, ตารางด้านล่าง */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1722);--ink:light-dark(#13233d,#e6edf7);--mute:light-dark(#5a6a82,#9aabc2);--line:light-dark(#d5dde8,#2a3a50);--soft:light-dark(#f3f6fa,#162234);--acc:light-dark(#b8f5d0,#1f5c3c);--acc-ink:light-dark(#0b3d24,#d4ffe6);--hot:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 6px;text-wrap:balance}h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+pre,.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--soft);font-weight:700;font-size:14px}td.r,th.r{text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:16px}
+.ctl label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.ctl .full{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #4f8cff;outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;min-height:40px;padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font-weight:600}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.res{background:var(--acc);color:var(--acc-ink);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;font-size:15px}
+.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.warn{color:var(--hot);font-weight:600;font-size:14px}
+details.more summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.ctl{grid-template-columns:minmax(0,1fr)}}
+</style><style>.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.seghead{margin:22px 0 6px;font-size:18px}.tot td{font-weight:700;background:var(--soft)}.shpc{padding:2px 6px;color:var(--ink)}.shp{display:block;max-width:196px;height:auto}.figwrap{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--soft)}</style>
+<style id="printCss">
+#prt3{display:none}.prbtn{font-weight:700}.mhd{margin:18px 0 6px;font-size:17px}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+:root{color-scheme:light!important}
+body{font-size:12px;background:#fff!important;color:#000}
+.band{padding:8px 0!important}.wrap{max-width:none!important}
+.ctl,.prbtn,#licFoot,#credTop,#copy,#copied,#cam,.v3bar,#layers,#sizes,.chips,#binfo,#v3msg,button,input,select,label.tog,.mlab{display:none!important}
+.top{display:block!important}
+#v3 canvas{display:none!important}#prt3{display:block!important;max-width:100%;max-height:420px;margin:0 auto}
+.v3wrap{display:block!important}#v3{height:auto!important;min-height:0!important}
+table{font-size:11px;page-break-inside:auto}tr,.seghead{page-break-inside:avoid}.seghead,h2,h3{page-break-after:avoid}
+.scroll{overflow:visible!important}
+}
+</style>
+<section class="band"><div class="wrap top">
+ <div>
+  <h1>Bar Cut List แผ่นพื้นรอยต่อสะพาน (Approach Slab)</h1>
+  <div class="mute" id="src">ถอดจากแบบมาตรฐานกรมทางหลวง AP-101 (Skew 0°–25°) และ AP-102 (Skew 26°–45°) · Oct 2015 · ใช้แบบ: <b id="sheet"></b></div>
+  <div style="margin:6px 0"><button type="button" class="prbtn" id="prBtn">🖨 พิมพ์ / บันทึกเป็น PDF (ข้อมูลทั้งหมด)</button> <button type="button" class="prbtn" id="prDl">⬇ ดาวน์โหลดไฟล์รายงาน (เปิดแล้วพิมพ์ได้)</button> <span class="mute" id="prMsg" style="font-size:14px"></span></div>
+  <div class="ctl">
+   <div class="full"><label>ความยาวแผ่น L เลือกเร็ว (ม.)</label><div class="chips" id="pre"></div></div>
+   <div><label for="L">ความยาวแผ่น L ด้านสั้น (ม.) — 5.00 ถึง 10.00</label><input id="L" type="number" step="0.5" min="1" max="20" value="8"></div>
+   <div><label for="W">ความกว้างผิวทางสะพาน (ม.)</label><input id="W" type="number" step="0.5" min="2" value="10"></div>
+   <div class="full"><label for="skn">มุมเฉียง θ (Skew) — กรอกทศนิยมได้ เช่น 27.5 · แผ่นเฉียงตามมุมทุกค่า θ &gt; 0° (≤ 25° แบบ AP-101 / &gt; 25° แบบ AP-102)</label><div style="display:flex;gap:10px;align-items:center"><input id="skn" type="number" min="0" max="45" step="0.1" value="0" inputmode="decimal" style="width:110px;flex:0 0 auto"><span>องศา</span><input id="sk" type="range" min="0" max="45" step="any" value="0" aria-label="มุมเฉียง θ" style="flex:1 1 auto"></div><span id="skv" hidden>0</span></div>
+   <div><label for="N">จำนวนแผ่น (ทั้งสะพาน)</label><input id="N" type="number" min="1" step="1" value="2"></div>
+   <div><label for="stock">ความยาวเหล็กเส้นที่ซื้อ (ม.)</label><select id="stock"><option>10</option><option selected>12</option></select></div>
+   <div><label for="lap">เหล็กยาวกว่าเส้นที่ซื้อ</label><select id="lap"><option value="lap">ต่อทาบ</option><option value="order">สั่งยาวพิเศษ (ไม่ต่อ)</option><option value="nolap">ไม่คิดต่อทาบ (ต่อชนปลาย ไม่เพิ่มความยาว)</option></select></div>
+   <div><label for="lapd">ระยะทาบ (เท่าของ d)</label><input id="lapd" type="number" value="40" min="20" step="5"></div>
+  </div>
+  <details class="more" style="margin-top:12px"><summary>ค่าที่ใช้ในการคำนวณ (แก้ได้)</summary>
+   <div class="ctl">
+    <div><label for="cov">ระยะหุ้มคอนกรีต (มม.)</label><input id="cov" type="number" value="50"></div>
+    <div style="display:none"><label for="rule">เลือกแถวในตารางด้วย</label><select id="rule"><option value="short">ด้านสั้น L</option></select></div>
+    <div><label for="l1mode">สูตร L1 (เมื่อ θ &gt; 0°)</label><select id="l1mode"><option value="tan">W·tanθ (θ วัดจากแนวตั้งฉากแกนถนน)</option><option value="cot">½W·cotθ (ตามข้อความในแบบ)</option></select></div>
+    <div><label for="l1m">L1 กำหนดเอง (ม.) เว้นว่าง = คำนวณ</label><input id="l1m" type="number" step="0.01" min="0" placeholder="อัตโนมัติ"></div>
+    <div><label for="loop">รูปแบบเหล็ก ① (บน+ล่าง)</label><select id="loop"><option value="split">บนงอลงปลายสองข้าง + ล่างตรง (ตามรูป)</option><option value="closed">ห่วงปิดบน+ล่าง</option><option value="sep">เส้นตรงแยกบน / ล่าง</option></select></div>
+    <div><label for="dwOn">Dowel ปลายแผ่น (ถนนคอนกรีต)</label><select id="dwOn"><option value="0">ไม่ใส่ (แบบไม่ระบุขนาด)</option><option value="1">ใส่ RB25</option></select></div>
+    <div><label for="dwS">ระยะDowel @ (ม.)</label><input id="dwS" type="number" step="0.05" value="0.30"></div>
+    <div><label for="dwL">ยาวDowel (ม.)</label><input id="dwL" type="number" step="0.05" value="0.35"></div>
+   </div>
+  </details>
+ </div>
+ <div class="res" aria-live="polite">
+  <div><div style="font-weight:700">น้ำหนักเหล็กเสริมรวม</div><div class="big num" id="rKg">–</div><div id="rSub"></div></div>
+  <div class="kv" id="rKv"></div>
+  <div class="warn" id="rWarn"></div>
+ </div>
+</div></section>
+<style>
+.v3wrap{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,light-dark(#ffffff,#1d2c42),light-dark(#e3e9f2,#0b121c))}
+#v3{position:relative;height:clamp(380px,62vh,620px);touch-action:none}#v3 canvas{display:block;width:100%;height:100%}
+#v3msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none;text-align:center;padding:20px}
+.v3bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.v3bar .chips button{min-height:38px}#msr[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.mlab{position:absolute;transform:translate(-50%,-120%);background:#111c;color:#fff;font:600 12px/1.3 system-ui,sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#v3.measuring canvas{cursor:crosshair}
+#binfo{position:absolute;left:10px;top:10px;z-index:3;max-width:min(560px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 34px 10px 12px;box-shadow:0 6px 24px #0003;font-size:14px}
+#binfo .bx{position:absolute;right:6px;top:6px;width:28px;height:28px;min-height:0;padding:0;border-radius:8px;line-height:1}
+#binfo table.mini{font-size:12.5px;margin-top:4px}#binfo table.mini td,#binfo table.mini th{padding:3px 6px}
+.tog{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
+.tog input{width:18px;height:18px;min-height:0;accent-color:var(--ink)}
+.tog select{width:auto;min-height:34px;padding:2px 8px;font-size:14px}
+.tog i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cut{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;flex:1 1 260px}.cut input{flex:1;min-height:0;padding:0}
+.ex{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600}.ex input{width:120px;min-height:0;padding:0}
+</style><section class="band" style="padding-top:0"><div class="wrap">
+ <h2>โมเดล 3 มิติ เหล็กเสริม Approach Slab</h2>
+ <div class="mute" style="font-size:14px;margin-bottom:8px">ลากเพื่อหมุน · ล้อเมาส์/ถ่างนิ้วซูม · คลิกขวา/สองนิ้วเลื่อน · <b>คลิกที่เหล็กเพื่อดูชนิด ขนาด และความยาว</b> · โมเดลสร้างใหม่ตามค่าที่เลือก</div>
+ <div class="v3wrap">
+  <div id="v3"><img id="prt3" alt="โมเดล 3 มิติ"><div id="binfo" hidden></div><div id="v3msg">กำลังโหลดโมเดล 3 มิติ…</div></div>
+  <div class="v3bar">
+   <div class="chips" id="cam"><button data-c="iso" class="on">ทั้งแผ่น</button><button data-c="top">มองจากด้านบน</button><button data-c="near">ปลายติดสะพาน</button><button data-c="far">คานขอบปลาย</button><button data-c="sec">หน้าตัดตามยาว</button></div>
+   <label class="cut">ตัดตามยาว (A–A) ที่ตำแหน่งขวาง <span id="cutv" class="num">ไม่ตัด</span><input id="cutx" type="range" min="0" max="98" step="1" value="0"></label>
+   <label class="ex">ขยายความหนา ×<span id="exv">1</span><input id="ex" type="range" min="1" max="12" step="1" value="1"></label>
+  </div>
+  <div class="v3bar" id="layers">
+   <label class="tog"><input type="checkbox" data-l="conc" checked><i style="background:#9aa5b1"></i>คอนกรีตแผ่น</label>
+   <label class="tog"><input type="checkbox" data-l="ctx" checked><i style="background:#c4ccd6"></i>พื้นสะพาน/คอสะพาน</label>
+   <label class="tog"><input type="checkbox" data-l="p1" checked><i class="lsw" style="background:#2f7de1"></i>① ตามยาว</label>
+   <label class="tog"><input type="checkbox" data-l="p2" checked><i class="lsw" style="background:#f2a900"></i>② ขวางบน</label>
+   <label class="tog"><input type="checkbox" data-l="p3" checked><i class="lsw" style="background:#2a9d5c"></i>③ ขวางล่าง</label>
+   <label class="tog"><input type="checkbox" data-l="pe" checked><i class="lsw" style="background:#d6336c"></i>ขอบชิดสะพาน+Dowel </label>
+   <label class="tog"><input type="checkbox" data-l="pf" checked><i class="lsw" style="background:#7c3aed"></i>คานขอบปลาย</label>
+  </div>
+  <div class="v3bar" id="sizes">
+   <label class="tog" style="font-weight:700;white-space:nowrap">สีเหล็กตาม <select id="cmode" aria-label="สีเหล็กตาม"><option value="size" selected>ขนาดเหล็ก</option><option value="part">ส่วนโครงสร้าง</option></select></label>
+   <span id="sizeChips" style="display:contents"></span>
+   <span class="mute" style="font-size:13px">ติ๊กเพื่อซ่อน/แสดงเหล็กแต่ละขนาด · คลิกที่เหล็กในโมเดลเพื่อดูชนิดและความยาว</span>
+  </div>
+  <div class="v3bar">
+   <label class="tog"><input type="checkbox" id="solid"><i style="background:#8d99a8"></i><b>คอนกรีตทึบ</b> (ไม่โปร่งแสง)</label>
+   <button id="solidOnly" type="button">ดูเฉพาะคอนกรีต</button>
+   <label class="tog"><input type="checkbox" id="real"><i style="background:linear-gradient(135deg,#d9d4ca,#5d5148)"></i><b>เรนเดอร์เสมือนจริง</b> (ผิวคอนกรีต · เหล็กสีเหล็กจริง · แสงเงา · พื้นดิน)</label>
+   <span style="flex:0 0 1px;align-self:stretch;background:var(--line)"></span>
+   <button id="msr" type="button" aria-pressed="false">📏 วัดระยะ</button>
+   <label class="tog"><input type="checkbox" id="snap" checked>จับมุม/ขอบ</label>
+   <button id="msrClr" type="button">ล้างการวัด</button>
+   <span id="msrv" class="mute" style="font-size:14px"></span>
+  </div>
+ </div>
+ <div class="mute" style="font-size:13px;margin-top:6px">คอสะพานในโมเดลเป็นก้อนสมมติเพื่อดูตำแหน่งเท่านั้น (ไม่ใช่รายการเหล็ก) · ตำแหน่งเหล็กขอบและDowel ถอดจากรูปตัดโดยประมาณ</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>รูปแปลนและหน้าตัด</h2>
+ <div class="figwrap"><div id="fig"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="bar"><h2 style="margin:0;flex:1 1 auto">Bar Cut List (ต่อ 1 แผ่น)</h2><button id="copy">คัดลอกไปวางใน Excel</button><span id="copied" class="mute" style="font-size:14px"></span></div>
+ <div class="mute" style="font-size:14px">เหล็กที่ความยาวต่างกันเพราะขอบเฉียง จัดกลุ่มโดยปัดความยาวขึ้นทีละ 5 ซม. (Mark ต่อท้าย -a, -b, …) · รูปเหล็กวาดตามแนวเหล็กจริง (ตัวเลข = ความยาวแต่ละช่วง มม.) · A = ปลอกปิด, B = เหล็กตรง, D = เหล็กงอ</div>
+ <div id="lists"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>รวมตามขนาดเหล็ก (ทั้งหมด <span id="nlab"></span> แผ่น)</h2>
+ <div class="scroll"><table id="sumT"></table></div>
+ <h3 class="mhd">น้ำหนักเหล็กแยกตามรายการและขนาด (กก. ทั้ง <span class="nl2"></span> แผ่น)</h3><div class="scroll"><table id="matK"></table></div>
+ <h3 class="mhd">ความยาวเหล็กแยกตามรายการและขนาด (ม. ทั้ง <span class="nl2"></span> แผ่น)</h3><div class="scroll"><table id="matM"></table></div>
+ <h3 class="mhd">ปริมาณคอนกรีต (ม³)</h3><div class="scroll"><table id="concT"></table></div>
+ <div class="mute" style="font-size:13px">ไม่รวมชั้นแอสฟัลต์ Topping, Lean concrete / ทรายรองพื้น, วัสดุกรองหลังสะพาน และไม่หักปริมาตรเหล็ก</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>แผนการตัดจากเหล็กเส้น</h2>
+ <div class="mute" style="font-size:14px;margin-bottom:8px">จัดชิ้นด้วยวิธี First-Fit Decreasing ไม่เผื่อรอยตัด เศษนับรวมปลายเหลือของทุกเส้น</div>
+ <div id="cut"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>ที่อ่านได้จากแบบ</h2>
+ <div class="scroll"><table><thead><tr><th class="r">L (ม.)</th><th class="r">หนา T (ม.)</th><th>① ตามยาว</th><th>② ขวางบน</th><th>③ ขวางล่าง</th></tr></thead><tbody>
+ <tr><td class="r">5.00</td><td class="r">0.20</td><td>DB12 @0.25</td><td>DB12 @0.25</td><td>DB12 @0.25</td></tr>
+ <tr><td class="r">6.00</td><td class="r">0.22</td><td>DB16 @0.20</td><td>DB12 @0.25</td><td>DB16 @0.25</td></tr>
+ <tr><td class="r">7.00</td><td class="r">0.24</td><td>DB20 @0.20</td><td>DB12 @0.25</td><td>DB16 @0.25</td></tr>
+ <tr><td class="r">8.00</td><td class="r">0.26</td><td>DB20 @0.20</td><td>DB12 @0.25</td><td>DB16 @0.25</td></tr>
+ <tr><td class="r">9.00</td><td class="r">0.28</td><td>DB25 @0.25</td><td>DB12 @0.20</td><td>DB16 @0.25</td></tr>
+ <tr><td class="r">10.00</td><td class="r">0.30</td><td>DB25 @0.25</td><td>DB12 @0.15</td><td>DB16 @0.25</td></tr>
+ </tbody></table></div>
+ <p class="mute" style="font-size:14px">จากแบบ: ตาราง AP-101 และ AP-102 ค่าเดียวกัน (เลือกแถวด้วยด้านสั้น L = 5, 6, 7, 8, 9, 10 ม. ส่วน L1 ของ Skew ต่อยาวไปตามเดิม ใช้เหล็กและ T ของแถวเดียวกัน) · ขอบชิดสะพาน: 2-DB12, DB12 @0.20, Dowel RB25 @1.00 (L=0.60) · ขอบปลายแผ่น: 2-DB12 และ DB12 @0.20, Dowel สำหรับถนนคอนกรีตเท่านั้น (ไม่ระบุขนาด) · คอนกรีต fc' ลูกบาศก์ ≥ 35 N/mm² · เหล็กกลม TIS.20 / เหล็กข้ออ้อย SD40 TIS.24 · Remark 1: สะพานเฉียง L คือด้านสั้น แต่ความหนาและเหล็กเสริมให้เทียบเท่าแผ่นที่ L เท่ากับด้านยาว</p>
+ <p class="mute" style="font-size:14px"><b>สมมติฐานที่ผมใส่เอง (แบบไม่ได้ระบุชัด):</b> ① ถือเป็นเหล็กตามแนวถนนทั้งชั้นบนและชั้นล่าง, ② ② ขวางชั้นบน, ③ ขวางชั้นล่าง (อ่านจากรูปตัด) · ชั้นเหล็กตามยาวอยู่นอก ชั้นเหล็กขวางอยู่ใน · หุ้ม 50 มม. · วางเหล็กกึ่งกลางความกว้าง ขอบเฉียงตัดเหล็กขวางตามขอบ · ความยาวเหล็กกลุ่มเดียวกันปัดขึ้น 5 ซม. · ตำแหน่งเหล็กขอบ/งอ/Dowel ถอดโดยประมาณ เหล็ก ① เป็นห่วงปิดคลุมชั้นบนและชั้นล่างตามรูปขยาย (ระยะทาบปิดห่วงใช้ค่า "ระยะทาบ" ด้านบน) เลือกเป็นเส้นตรงแยกบน/ล่างได้, เหล็ก DB12 @0.20 งอตามรูปทั้งสองปลายแผ่น · นิยามมุม θ ของ L1 ในแบบเขียน cot θ จึงให้เลือกสูตรได้ · ไม่รวมท่อ PVC และวัสดุกรองหลังสะพาน</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const R=Math.PI/180,UW={12:0.888,16:1.578,20:2.466,25:3.853};
+const $=id=>document.getElementById(id);
+const f0=x=>Math.round(x).toLocaleString('en-US'),f2=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),f3=x=>x.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+// ตารางในแบบ AP-101 / AP-102 (ทั้งสองแผ่นเหมือนกัน): [d,@] ของ ① ② ③
+const TAB={5:{T:.20,a:[12,.25],b:[12,.25],c:[12,.25]},6:{T:.22,a:[16,.20],b:[12,.25],c:[16,.25]},7:{T:.24,a:[20,.20],b:[12,.25],c:[16,.25]},8:{T:.26,a:[20,.20],b:[12,.25],c:[16,.25]},9:{T:.28,a:[25,.25],b:[12,.20],c:[16,.25]},10:{T:.30,a:[25,.25],b:[12,.15],c:[16,.25]}};
+const PRE=[5,6,7,8,9,10];
+const lab=(d,rb)=>(rb?'RB':'DB')+d;
+function binPack(pieces,stock){
+ const items=[];pieces.forEach(p=>{for(let i=0;i<p.q;i++)items.push(p.len)});items.sort((a,b)=>b-a);
+ const bins=[];for(const it of items){let b=null;for(const x of bins)if(x.rem>=it){b=x;break}if(!b){b={rem:stock,p:[]};bins.push(b)}b.p.push(it);b.rem-=it}
+ const g={};bins.forEach(b=>{const k=b.p.join('+');(g[k]=g[k]||{p:b.p,rem:b.rem,n:0}).n++});
+ return{bins:bins.length,pat:Object.values(g).sort((a,b)=>b.n-a.n)}}
+function opts(){const n=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d};
+ return{W:Math.max(2,n('W',10)),L:Math.max(1,n('L',8)),th:Math.min(45,Math.max(0,n('sk',0))),l1m:$('l1m').value===''?0:Math.max(0,n('l1m',0)),l1mode:$('l1mode').value,rule:$('rule').value,N:Math.max(1,Math.round(n('N',2))),cov:Math.max(20,n('cov',50))/1000,stock:+$('stock').value,lap:$('lap').value,loop:$('loop').value,lapd:n('lapd',40),dwOn:$('dwOn').value==='1',dwS:Math.max(0.1,n('dwS',0.30)),dwL:Math.max(0.2,n('dwL',0.50))}}
+// ---------- แบบจำลองเหล็ก ----------
+function model(o){
+ const {W,L,th,cov:c}=o,skew=th>0,warn=[];
+ let L1=0;if(skew){L1=o.l1m>0?o.l1m:(o.l1mode==='tan'?W*Math.tan(th*R):0.5*W/Math.tan(th*R))}
+ const Xf=L+L1,xn=z=>L1*z/W,Lsel=L;
+ let key=PRE.find(v=>v>=Lsel-1e-9);if(!key){key=10;warn.push('ความยาวที่ใช้เลือกแถว '+f2(Lsel)+' ม. เกิน 10.00 ม. ซึ่งเกินตารางในแบบ จึงใช้แถว L = 10.00 ม. (แถวล่างสุดของตาราง)')}
+ if(L<5)warn.push('L = '+f2(L)+' ม. น้อยกว่า 5.00 ม. (แบบกำหนด L ต่ำสุด 5.00 ม.) ใช้แถว 5.00 ม.');
+ if(L>10)warn.push('L เกิน 10.00 ม. (แบบกำหนด L สูงสุด 10.00 ม.)');
+ const sp=TAB[key],T=sp.T,G={},bars=[];
+ const plen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1],p[i][2]-p[i-1][2]);return s};
+ const add=(part,mk,grp,d,rb,sh,pts,extra,note,dim)=>{const l=plen(pts)+(extra||0),rnd=part==='p1'||part==='p2'||part==='p3',gl=rnd?Math.ceil(l/0.05-1e-9)*0.05:l,k=part+'|'+mk+'|'+(rnd?gl.toFixed(2):l.toFixed(3));
+  const g=G[k]=G[k]||{part,mk,grp,d,rb,sh,note,len:gl,dim,ex:extra||0,bars:[]};g.bars.push(pts)};
+ const spaced=(len,s)=>{const n=Math.max(1,Math.floor(len/s+1e-9)+1),off=(len-(n-1)*s)/2;return Array.from({length:n},(_,i)=>off+i*s)};
+ // ① ตามยาว บน+ล่าง (ตามแบบ: ห่วงปิดคลุมชั้นบนและชั้นล่าง โค้งที่หัวและท้ายแผ่น)
+ {const [d,s]=sp.a,zs=spaced(W-2*c,s),yT=-(c+d/2000),yB=-(T-c-d/2000);
+  zs.forEach(z0=>{const z=c+z0,x0=xn(z)+c,x1=Xf-c;
+   if(o.loop==='closed')add('p1','1','① เหล็กตามยาว (ห่วงปิดบน+ล่าง)',d,0,'A',[[x0,yT,z],[x1,yT,z],[x1,yB,z],[x0,yB,z],[x0,yT,z]],o.lapd*d/1000,'DB'+d+' @'+s.toFixed(2)+' ห่วงปิด บน+ล่าง (รวมระยะทาบปิดห่วง '+o.lapd+'d)');
+   else if(o.loop==='split'){add('p1','1T','① เหล็กตามยาว ชั้นบน (งอลงปลายสองข้าง)',d,0,'D',[[x0,yB,z],[x0,yT,z],[x1,yT,z],[x1,yB,z]],0,'DB'+d+' @'+s.toFixed(2)+' ชั้นบน งอลง 2 ปลายถึงระดับชั้นล่าง');add('p1','1B','① เหล็กตามยาว ชั้นล่าง (ตรง)',d,0,'B',[[x0,yB,z],[x1,yB,z]],0,'DB'+d+' @'+s.toFixed(2)+' ชั้นล่าง เส้นตรง')}
+   else{add('p1','1T','① เหล็กตามยาว (บน/ล่าง)',d,0,'B',[[x0,yT,z],[x1,yT,z]],0,'DB'+d+' @'+s.toFixed(2)+' ชั้นบน');add('p1','1B','① เหล็กตามยาว (บน/ล่าง)',d,0,'B',[[x0,yB,z],[x1,yB,z]],0,'DB'+d+' @'+s.toFixed(2)+' ชั้นล่าง')}})}
+ // ② ขวางบน / ③ ขวางล่าง
+ const d1=sp.a[0]/1000;
+ [['2','b','p2','② เหล็กขวาง ชั้นบน',-(c+d1+sp.b[0]/2000)],['3','c','p3','③ เหล็กขวาง ชั้นล่าง',-(T-c-d1-sp.c[0]/2000)]].forEach(([mk,k,part,grp,y])=>{const [d,s]=sp[k],xs=spaced(Xf-2*c-0.10,s);
+  xs.forEach(x0=>{const x=c+0.05+x0,zhi=skew?Math.min(W-c,(x-c-0.05)*W/L1):W-c;if(zhi-c<0.30)return;add(part,mk,grp,d,0,'B',[[x,y,c],[x,y,zhi]],0,'DB'+d+' @'+s.toFixed(2)+(mk==='2'?' ชั้นบน':' ชั้นล่าง'))})});
+ // เหล็กขอบชิดสะพาน (ถอดจากรูปขยายมุมชิดสะพาน: คอหนาขึ้น 0.15 x (T+0.10))
+ {const Le=Math.hypot(L1,W),kz=W/Le,alongEdge=(len,sp)=>spaced(len*Le/W,sp).map(v=>v*kz),yb=-(T+0.05),yl=-(T+0.07),zs=alongEdge(W-2*c,0.20);
+  [0.055,0.14].forEach(xo=>add('pe','E1','เหล็กขอบชิดสะพาน',12,0,'B',[[xn(c)+xo,yb,c],[xn(W-c)+xo,yb,W-c]],0,'2-DB12 ตามแนวขอบ (วางบนขาเหล็กงอ)'));
+  zs.forEach(z0=>{const z=c+z0,xo=xn(z);add('pe','E2','เหล็กขอบชิดสะพาน',12,0,'D',[[xo+0.055,-(c-0.005),z],[xo+0.055,yl,z],[xo+0.14,yl,z],[xo+0.33,-(c+0.015),z],[xo+0.385,-(c-0.01),z]],0,'DB12 @0.20 ตามแนวขอบเฉียง เหล็กงอ: ขาตั้งชิดขอบ → ขาล่าง → เฉียงขึ้นชั้นบน')});
+  alongEdge(W-2*c,1.0).forEach(z0=>{const z=c+z0,xo=xn(z)+0.09,y0=-T/2;add('pe','E3','Dowel ยึดคอสะพาน',25,1,'B',[[xo,y0,z],[xo,y0-0.60,z]],0,'RB25 @1.00 ตามแนวขอบเฉียง (L=0.60) ฝังลงคอสะพาน')})}
+ // เหล็กขอบปลายแผ่น (ถอดจากรูปขยายปลายแผ่น: คานขอบกว้างล่าง 0.20 บน 0.30 ลึก 0.15)
+ {const yb=-(T+0.08),yf=-(T+0.105);[0.173,0.041].forEach(o2=>add('pf','F1','เหล็กขอบปลายแผ่น (คานขอบ)',12,0,'B',[[Xf-o2,yb,c],[Xf-o2,yb,W-c]],0,'2-DB12 ตามแนวคานขอบ (วางบนขาเหล็กงอ)'));
+  spaced(W-2*c,0.20).forEach(z0=>{const z=c+z0;add('pf','F2','เหล็กขอบปลายแผ่น (คานขอบ)',12,0,'D',[[Xf-0.365,-0.025,z],[Xf-0.19,yf,z],[Xf-0.03,yf,z],[Xf-0.03,-0.015,z]],0,'DB12 @0.20 เหล็กงอ: เฉียงจากชั้นบน → ขาล่าง → ขาตั้งชิดขอบ')});
+  if(o.dwOn)spaced(W-2*c,o.dwS).forEach(z0=>{const z=c+z0;add('pf','F3','Dowel ปลายแผ่น (ถนนคอนกรีต)',25,1,'B',[[Xf-0.54*o.dwL,-(c+0.018),z],[Xf+0.46*o.dwL,-(c+0.018),z]],0,'RB25 @'+o.dwS.toFixed(2)+' (L='+o.dwL.toFixed(2)+') ค่าที่ผู้ใช้กำหนด ฝังที่ชั้นบน')})}
+ // จัดมาร์ค
+ const rows=[],polys=[],byMk={};Object.values(G).forEach(g=>(byMk[g.mk]=byMk[g.mk]||[]).push(g));
+ const ord=['1','1T','1B','2','3','E1','E2','E3','F1','F2','F3'];
+ ord.filter(k=>byMk[k]).forEach(mk=>{const gs=byMk[mk].sort((a,b)=>b.len-a.len);
+  gs.forEach((g,i)=>{const m=gs.length>1?mk+'-'+(i+1):mk,cut=Math.round(g.len*1000),q=g.bars.length,kg=cut/1000*q*UW[g.d];
+   rows.push({m,mk,grp:g.grp,part:g.part,d:g.d,rb:g.rb,lab:lab(g.d,g.rb),sh:g.sh,dim:g.sh==='A'?'ห่วงปิด':(g.sh==='D'?'งอ':''),cut,q,len:cut/1000*q,kg,note:g.note,pts:g.bars[0],extra:g.ex});
+   g.bars.forEach(p=>polys.push({part:g.part,m,lab:lab(g.d,g.rb),d:g.d,pts:p}))})});
+ const area=W*(L+L1/2),vSlab=area*T,vHaunch=0.019*W,vBeam=0.0375*W,vol=vSlab+vHaunch+vBeam;
+ return{o,skew,L1,Xf,xn,key,sp,T,rows,polys,warn,area,vol,vSlab,vHaunch,vBeam,W}
+}
+let M=null,curRows=[];
+function figs(M){
+ const {o,W,Xf,L1,T,xn}=M,w=860,h=300,mx=40,my=36,sx=(w-2*mx)/(Xf+0.0001),sz=(h-2*my)/W;const X=x=>mx+x*sx,Z=z=>my+z*sz;
+ const ink='var(--ink)',mu='var(--mute)';
+ let p=`<svg viewBox="0 0 ${w} ${h+30}" width="100%" role="img" aria-label="แปลนแผ่น Approach Slab" style="display:block;font:13px Sarabun,sans-serif"><title>แปลนแผ่น Approach Slab</title>`;
+ p+=`<text x="${mx}" y="18" fill="${ink}" font-weight="700">แปลน (ไม่ตามสเกลทั้งสองแกน) — สะพานอยู่ด้านซ้าย</text>`;
+ const pts=[[0,0],[Xf,0],[Xf,W],[xn(W),W]].map(([x,z])=>X(x)+','+Z(z)).join(' ');
+ p+=`<polygon points="${pts}" fill="var(--soft)" stroke="${ink}" stroke-width="1.5"/>`;
+ // เหล็กตามยาว ① (ทุกๆ n เส้น)
+ const s1=M.sp.a[1],nz=Math.floor((W-2*o.cov)/s1)+1,stp=Math.max(1,Math.round(nz/14));
+ for(let i=0;i<nz;i+=stp){const z=o.cov+(W-2*o.cov-(nz-1)*s1)/2+i*s1;p+=`<line x1="${X(xn(z)+o.cov)}" x2="${X(Xf-o.cov)}" y1="${Z(z)}" y2="${Z(z)}" stroke="#2f7de1" stroke-width="1"/>`}
+ const s2=M.sp.b[1],nx=Math.floor((Xf-0.1)/s2),sx2=Math.max(1,Math.round(nx/16));
+ for(let i=0;i<nx;i+=sx2){const x=0.1+i*s2;const zhi=M.skew?Math.min(W-o.cov,x*W/L1):W-o.cov;if(zhi<0.3)continue;p+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Z(o.cov)}" y2="${Z(zhi)}" stroke="#f2a900" stroke-width="1"/>`}
+ p+=`<line x1="${X(xn(0))}" y1="${Z(0)}" x2="${X(xn(W))}" y2="${Z(W)}" stroke="#d6336c" stroke-width="3"/><text x="${X(xn(W/2))+6}" y="${Z(W/2)-6}" fill="#d6336c" font-weight="700">ขอบชิดสะพาน</text>`;
+ p+=`<line x1="${X(Xf)}" y1="${Z(0)}" x2="${X(Xf)}" y2="${Z(W)}" stroke="#7c3aed" stroke-width="3"/><text x="${X(Xf)-6}" y="${Z(W/2)}" text-anchor="end" fill="#7c3aed" font-weight="700">คานขอบปลาย</text>`;
+ p+=`<text x="${(X(0)+X(Xf))/2}" y="${h-4}" text-anchor="middle" fill="${mu}">${M.skew?`ด้านยาว ${f2(Xf)} ม. (L+L1) · ด้านสั้น ${f2(o.L)} ม. (L) · L1 = ${f2(L1)} ม.`:`ความยาวแผ่น L = ${f2(o.L)} ม. (สี่เหลี่ยมผืนผ้า)`} · กว้าง ${f2(W)} ม.</text>`;
+ p+=`<g font-size="12" fill="${mu}"><text x="${mx}" y="${h+22}"><tspan fill="#2f7de1">━</tspan> ① ตามยาว (แสดงบางเส้น)  <tspan fill="#f2a900">━</tspan> ② ③ ขวาง (แสดงบางเส้น)</text></g></svg>`;
+ // หน้าตัดตามยาว
+ const sh=190,ex=Math.min(14,Math.max(4,70/(T*100+15)*2)),ty=40,pw=w-2*mx,k=pw/Xf;
+ let q=`<svg viewBox="0 0 ${w} ${sh+30}" width="100%" role="img" aria-label="หน้าตัดตามยาว A-A" style="display:block;font:13px Sarabun,sans-serif"><title>หน้าตัดตามยาว A–A</title>`;
+ q+=`<text x="${mx}" y="18" fill="${ink}" font-weight="700">หน้าตัดตามยาว A–A (ขยายความหนา ${ex.toFixed(0)} เท่า)</text>`;
+ const XX=x=>mx+x*k;
+ const sy=Math.min(ex*k,260/(T+0.15));const Y=y=>ty+(-y)*sy;
+ q+=`<path d="M${XX(0)} ${Y(0)} H${XX(Xf)} V${Y(-(T+0.15))} H${XX(Xf-0.20)} V${Y(-T)} H${XX(0.24)} L${XX(0.14)} ${Y(-(T+0.10))} H${XX(0)} Z" fill="var(--soft)" stroke="${ink}" stroke-width="1.5"/>`;
+ const c=o.cov;const sa=M.sp.a,sb=M.sp.b,sc=M.sp.c;
+ q+=`<line x1="${XX(c)}" x2="${XX(Xf-c)}" y1="${Y(-(c+sa[0]/2000))}" y2="${Y(-(c+sa[0]/2000))}" stroke="#2f7de1" stroke-width="2.5"/><line x1="${XX(c)}" x2="${XX(Xf-c)}" y1="${Y(-(T-c-sa[0]/2000))}" y2="${Y(-(T-c-sa[0]/2000))}" stroke="#2f7de1" stroke-width="2.5"/>`;
+ for(let x=c+0.05;x<Xf-c-0.05;x+=sb[1]*1)q+=`<circle cx="${XX(x)}" cy="${Y(-(c+sa[0]/1000+sb[0]/2000))}" r="2.2" fill="#f2a900"/>`;
+ for(let x=c+0.05;x<Xf-c-0.05;x+=sc[1])q+=`<circle cx="${XX(x)}" cy="${Y(-(T-c-sa[0]/1000-sc[0]/2000))}" r="2.2" fill="#2a9d5c"/>`;
+ q+=`<text x="${XX(Xf/2)}" y="${Y(-T)+Math.max(18,sy*0.15+16)}" text-anchor="middle" fill="${mu}">ความยาวแผ่น ${f2(Xf)} ม. · หนา T = ${f2(T)} ม.</text>`;
+ q+=`<text x="${XX(0)}" y="${sh+22}" font-size="12" fill="${mu}"><tspan fill="#2f7de1">━</tspan> ① DB${sa[0]}@${sa[1].toFixed(2)} บน+ล่าง  <tspan fill="#f2a900">●</tspan> ② DB${sb[0]}@${sb[1].toFixed(2)} (บน)  <tspan fill="#2a9d5c">●</tspan> ③ DB${sc[0]}@${sc[1].toFixed(2)} (ล่าง)</text></svg>`;
+ return p+q}
+
+const SCOL={p1:'#2f7de1',p2:'#f2a900',p3:'#2a9d5c',pe:'#d6336c',pf:'#7c3aed'};
+function shapeSVG(r){
+ const col=SCOL[r.part]||'#5b6573',sw=r.d>=25?5:r.d>=20?4.5:r.d>=16?4:3.5,W0=196,H0=96,p=r.pts;
+ const ext=[0,1,2].map(i=>Math.max(...p.map(q=>q[i]))-Math.min(...p.map(q=>q[i])));
+ const ax=[0,1,2].sort((a,b)=>ext[b]-ext[a]),u=ax[0],v=ext[ax[1]]>1e-6?ax[1]:null;
+ const T=(x,y,t,an='middle',fs=10.5)=>`<text x="${x}" y="${y}" text-anchor="${an}" font-size="${fs}" fill="currentColor">${t}</text>`;
+ let g='';
+ if(v===null||(p.length===2)){ // เหล็กตรง
+  const a=Math.round(r.cut);g=`<line x1="14" y1="40" x2="182" y2="40" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/><line x1="14" y1="54" x2="182" y2="54" stroke="currentColor" stroke-width=".8" opacity=".6"/>`+T(98,70,'a = '+f0(a)+' มม.');
+ }else{
+  const bx0=Math.min(...p.map(q=>q[u])),by0=Math.min(...p.map(q=>q[v])),bw=ext[u],bh=ext[v],bx=150,by=46,asp=bw/bh,dist=asp>4||asp<0.25,kx=dist?bx/bw:Math.min(bx/bw,by/bh),ky=dist?by/bh:kx,ox=(W0-bw*kx)/2,oy=24+(by-bh*ky)/2;
+  const e0=0.4,mapU=t=>(dist&&asp>4&&bw>1.2)?(t<e0?t*90:t>bw-e0?114+(t-(bw-e0))*90:36+(t-e0)/(bw-2*e0)*78):t*kx,ox2=(dist&&asp>4&&bw>1.2)?(W0-150)/2:ox;
+  const P=p.map(q=>[ox2+mapU(q[u]-bx0),oy+(bh-(q[v]-by0))*ky]);
+  g=`<polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1],p[i][2]-p[i-1][2])*1000;if(l<25)continue;const mx=(P[i][0]+P[i-1][0])/2,my=(P[i][1]+P[i-1][1])/2,dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],nn=Math.hypot(dx,dy)||1,tx=mx+(-dy/nn)*11,ty=my+(dx/nn)*11+3;
+   g+=T(Math.max(12,Math.min(184,tx)),ty,f0(l),'middle',9.5)}
+  if(dist)g+=T(98,92,'(ไม่ตามสเกล)','middle',9);
+  if(r.sh==='A')g+=T(98,81,'ห่วงปิด · ทาบ '+f0(r.extra*1000)+' มม.');
+ }
+ return `<svg class="shp" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" role="img" aria-label="รูปเหล็ก ${r.m}"><text x="4" y="11" font-size="10" fill="currentColor" opacity=".6">${r.sh}</text>${g}</svg>`}
+function render(){
+ const o=opts();M=model(o);const {rows,T,W,sp}=M,N=o.N,msgs=M.warn.slice();
+ if(o.th>25&&o.th>45)msgs.push('Skew เกิน 45°');
+ $('skv').textContent=o.th;if(document.activeElement!==$('skn'))$('skn').value=o.th;
+ $('sheet').textContent=o.th>25?'AP-102 (Skew 26°–45°)':'AP-101 (Skew 0°–25°)';
+ curRows=rows.map(r=>({...r}));
+ let kgPile=0;rows.forEach(r=>kgPile+=r.kg);
+ // รายการ Bar Cut List
+ const grp={};rows.forEach(r=>(grp[r.grp]=grp[r.grp]||[]).push(r));
+ let html='';Object.keys(grp).forEach(g=>{const rs=grp[g],sub=rs.reduce((a,r)=>a+r.kg,0);
+  html+=`<div class="seghead"><b>${g}</b></div><div class="scroll"><table class="stack"><thead><tr><th>Mark</th><th>ขนาด</th><th>รูปเหล็ก (มม.)</th><th class="r">ยาวตัด (มม.)</th><th class="r">จำนวน/แผ่น</th><th class="r">ยาวรวม/แผ่น (ม.)</th><th class="r">กก./แผ่น</th><th>รายละเอียด</th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${r.m}</b></td><td>${r.lab}</td><td class="shpc">${shapeSVG(r)}</td><td class="r num">${f0(r.cut)}</td><td class="r num">${r.q}</td><td class="r num">${f2(r.len)}</td><td class="r num">${f2(r.kg)}</td><td>${r.note}</td></tr>`).join('')}<tr class="tot"><td>รวม</td><td></td><td></td><td></td><td class="r num">${rs.reduce((a,r)=>a+r.q,0)}</td><td class="r num">${f2(rs.reduce((a,r)=>a+r.len,0))}</td><td class="r num">${f2(sub)}</td><td></td></tr></tbody></table></div>`});
+ $('lists').innerHTML=html;
+ // สรุปตามขนาด
+ const byD={};rows.forEach(r=>{const x=byD[r.lab]=byD[r.lab]||{len:0,kg:0,d:r.d,pcs:[]};x.len+=r.len;x.kg+=r.kg;x.pcs.push(r)});
+ const keys=Object.keys(byD).sort((a,b)=>byD[a].d-byD[b].d||a.localeCompare(b));$('nlab').textContent=N;
+ let sr='',sk=0;keys.forEach(k=>{const x=byD[k];sk+=x.kg*N;sr+=`<tr><td>${k}</td><td class="r num">${f2(x.len)}</td><td class="r num">${f2(x.kg)}</td><td class="r num">${f2(x.len*N)}</td><td class="r num">${f2(x.kg*N)}</td></tr>`});
+ $('sumT').innerHTML=`<thead><tr><th>ขนาด</th><th class="r">ม./แผ่น</th><th class="r">กก./แผ่น</th><th class="r">ม. รวม</th><th class="r">กก. รวม</th></tr></thead><tbody>${sr}<tr class="tot"><td>รวมเหล็กเสริม</td><td></td><td class="r num">${f2(kgPile)}</td><td></td><td class="r num">${f2(sk)}</td></tr></tbody>`;
+ document.querySelectorAll('.nl2').forEach(e=>e.textContent=N);
+ {const G={};rows.forEach(r=>{(G[r.grp]=G[r.grp]||{})[r.lab]=G[r.grp][r.lab]||{kg:0,len:0};G[r.grp][r.lab].kg+=r.kg*N;G[r.grp][r.lab].len+=r.len*N});
+  const gk=Object.keys(G),mk=(u)=>{const tc={};const body=gk.map(g=>{let s=0;const c=keys.map(k=>{const v=G[g][k];if(!v)return'<td class="r num">–</td>';tc[k]=(tc[k]||0)+v[u];s+=v[u];return`<td class="r num">${f2(v[u])}</td>`}).join('');return`<tr><td>${g}</td>${c}<td class="r num"><b>${f2(s)}</b></td></tr>`}).join('');
+   return`<thead><tr><th>รายการ</th>${keys.map(k=>`<th class="r">${k}</th>`).join('')}<th class="r">รวม</th></tr></thead><tbody>${body}<tr class="tot"><td>รวมทั้งหมด</td>${keys.map(k=>`<td class="r num">${f2(tc[k]||0)}</td>`).join('')}<td class="r num">${f2(keys.reduce((a,k)=>a+(tc[k]||0),0))}</td></tr></tbody>`};
+  $('matK').innerHTML=mk('kg');$('matM').innerHTML=mk('len')}
+
+ {const q=(a,b,c,d)=>`<tr><td>${a}</td><td>${b}</td><td class="r num">${c}</td><td class="r num">${f3(d)}</td><td class="r num">${f3(d*N)}</td></tr>`;
+  $('concT').innerHTML=`<thead><tr><th>ส่วน</th><th>วิธีคิด</th><th class="r">ปริมาณอ้างอิง</th><th class="r">ม³ / แผ่น</th><th class="r">ม³ รวม ${N} แผ่น</th></tr></thead><tbody>`+
+   q('แผ่นพื้น (T = '+f2(T)+' ม.)',`พื้นที่ × T · พื้นที่ = W × (L${M.skew?' + L1/2':''})`,f2(M.area)+' ม²',M.vSlab)+
+   q('คอหนาชิดสะพาน (หน้าตัดคางหมู 0.14/0.24 × ลึก 0.10)','0.019 ม² × W (ขนานขอบเฉียง)','W = '+f2(W)+' ม.',M.vHaunch)+
+   q('คานขอบปลายแผ่น','½(0.30+0.20) × 0.15 × W','W = '+f2(W)+' ม.',M.vBeam)+
+   `<tr class="tot"><td>รวมคอนกรีต</td><td></td><td></td><td class="r num">${f3(M.vol)}</td><td class="r num">${f3(M.vol*N)}</td></tr><tr><td>เหล็กเสริมต่อคอนกรีต</td><td></td><td></td><td class="r num">${f0(kgPile/M.vol)} กก./ม³</td><td></td></tr></tbody>`}
+
+ // แผนตัด
+ let ch='';const special=[];
+ keys.forEach(k=>{const d=byD[k].d,pcs=[];
+  byD[k].pcs.forEach(r=>{const q=r.q*N,cut=r.cut;
+   if(cut>o.stock*1000){if(o.lap==='order'){const e=special.find(x=>x.lab===k&&x.len===cut);if(e)e.q+=q;else special.push({lab:k,d,len:cut,q});return}
+    const lap=o.lap==='nolap'?0:o.lapd*d,eff=o.stock*1000-lap,n=Math.ceil((cut-o.stock*1000)/eff-1e-9)+1;
+    for(let j=0;j<n-1;j++)pcs.push({len:o.stock*1000,q});pcs.push({len:cut-(n-1)*eff,q})}
+   else pcs.push({len:cut,q})});
+  if(!pcs.length)return;
+  const bp=binPack(pcs,o.stock*1000),used=pcs.reduce((a,p)=>a+p.len*p.q,0),waste=bp.bins*o.stock*1000-used;
+  const rr=bp.pat.slice(0,12).map(p=>{const g={};p.p.forEach(x=>g[x]=(g[x]||0)+1);return`<tr><td class="r num">${p.n}</td><td>${Object.entries(g).sort((a,b)=>b[0]-a[0]).map(([l,c])=>`<span class="num">${f0(+l)}</span>×${c}`).join(' + ')}</td><td class="r num">${f0(p.rem)}</td></tr>`}).join('');
+  ch+=`<div class="seghead"><b>${k}</b> — ใช้เหล็กเส้น ${o.stock} ม. <b class="num">${f0(bp.bins)}</b> เส้น (${f2(bp.bins*o.stock*UW[d])} กก.) · เศษ ${f2(waste/1000)} ม. (${f2(waste/(bp.bins*o.stock*1000)*100)}%)</div><div class="scroll"><table><thead><tr><th class="r">จำนวนเส้น</th><th>ตัดเป็น (มม. × ชิ้น)</th><th class="r">เศษ (มม.)</th></tr></thead><tbody>${rr}</tbody></table></div>${bp.pat.length>12?`<div class="mute" style="font-size:13px">+ อีก ${bp.pat.length-12} รูปแบบ</div>`:''}`});
+ if(special.length)ch+=`<div class="seghead"><b>สั่งยาวพิเศษ (ไม่ต่อทาบ)</b></div><div class="scroll"><table><thead><tr><th>ขนาด</th><th class="r">ยาว (มม.)</th><th class="r">จำนวนเส้น</th><th class="r">กก.</th></tr></thead><tbody>${special.map(s=>`<tr><td>${s.lab}</td><td class="r num">${f0(s.len)}</td><td class="r num">${s.q}</td><td class="r num">${f2(s.len/1000*s.q*UW[s.d])}</td></tr>`).join('')}</tbody></table></div>`;
+ $('cut').innerHTML=ch;
+ sizeBar(byD,N);
+ // ผลลัพธ์
+ $('rKg').textContent=f0(sk)+' กก.';
+ $('rSub').textContent=`${N} แผ่น × ${f2(kgPile)} กก./แผ่น · ${o.th>25?'AP-102':'AP-101'}`;
+ $('rKv').innerHTML=`<span>แถวในตาราง</span><b>L = ${M.key}.00 ม. · T = ${f2(T)} ม.</b><span>① ตามยาว</span><b>DB${sp.a[0]} @${sp.a[1].toFixed(2)}</b><span>② ขวางบน</span><b>DB${sp.b[0]} @${sp.b[1].toFixed(2)}</b><span>③ ขวางล่าง</span><b>DB${sp.c[0]} @${sp.c[1].toFixed(2)}</b><span>ความยาวแผ่น</span><b>${M.skew?f2(o.L)+' – '+f2(M.Xf):f2(o.L)} ม.</b><span>พื้นที่แผ่น</span><b>${f2(M.area)} ม²</b><span>คอนกรีต/แผ่น</span><b>${f3(M.vol)} ม³</b><span>คอนกรีตรวม ${N} แผ่น</span><b>${f2(M.vol*N)} ม³</b>${M.skew?`<span>L1</span><b>${f2(M.L1)} ม.</b>`:''}`;
+ $('rWarn').textContent=msgs.join(' · ');
+ $('fig').innerHTML=figs(M);
+ try{localStorage.setItem('ap1',JSON.stringify(Object.fromEntries(['W','L','sk','l1mode','l1m','rule','N','cov','stock','lap','lapd','loop','dwOn','dwS','dwL'].map(k=>[k,$(k).value]))))}catch(e){}
+ PREbtns();
+ try{build3d(M)}catch(e){$('v3msg').textContent='แสดงโมเดล 3 มิติไม่ได้: '+e.message;console.error(e)}
+}
+function PREbtns(){const L=+$('L').value;$('pre').innerHTML=PRE.map(v=>`<button data-v="${v}" class="${v===L?'on':''}">${v}</button>`).join('')}
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('L').value=b.dataset.v;render()});
+['W','L','l1mode','l1m','rule','N','cov','stock','lap','lapd','loop','dwOn','dwS','dwL'].forEach(k=>$(k).addEventListener('input',render));
+$('sk').addEventListener('input',render);
+$('skn').addEventListener('input',()=>{let v=parseFloat($('skn').value);if(!isFinite(v))return;v=Math.min(45,Math.max(0,Math.round(v*100)/100));$('sk').value=v;render()});
+$('skn').addEventListener('change',()=>{let v=parseFloat($('skn').value);if(!isFinite(v))v=0;v=Math.min(45,Math.max(0,Math.round(v*100)/100));$('skn').value=v;$('sk').value=v;render()});
+$('copy').addEventListener('click',async()=>{const o=opts(),h=['Mark','รายการ','ขนาด','รูปทรง','ยาวตัด (มม.)','จำนวน/แผ่น','ยาวรวม/แผ่น (ม.)','กก./แผ่น','จำนวนแผ่น','กก. รวม','หมายเหตุ'];
+ const t=[h.join('\t')].concat(curRows.map(r=>[r.m,r.grp,r.lab,r.sh+(r.dim?' '+r.dim:''),r.cut,r.q,r.len.toFixed(3),r.kg.toFixed(2),o.N,(r.kg*o.N).toFixed(2),r.note].join('\t'))).join('\n');
+ try{await navigator.clipboard.writeText(t);$('copied').textContent='คัดลอกแล้ว — วางใน Excel ได้เลย'}catch(e){$('copied').textContent='เบราว์เซอร์ไม่อนุญาตให้คัดลอก'}});
+try{const v=JSON.parse(localStorage.getItem('ap1')||'null');if(v&&v.loop==='closed')v.loop='split';if(v)Object.keys(v).forEach(k=>{if($(k))$(k).value=v[k]});if(v&&v.sk!==undefined)$('skn').value=v.sk}catch(e){}
+new ResizeObserver(()=>{}).observe(document.body);
+
+// ---------- 3D model ----------
+const V={ok:false,key:'',view:'iso',PL:[],bars:[],cm:[]};
+const DCOL={DB12:0x2f7de1,DB16:0x2a9d5c,DB20:0xf2a900,DB25:0xd6336c,RB25:0x14a79b};
+const LCOL={p1:0x2f7de1,p2:0xf2a900,p3:0x2a9d5c,pe:0xd6336c,pf:0x7c3aed};
+const dnm=d=>d,hex6=c=>(c??0x888888).toString(16).padStart(6,'0');
+function build3d(M){
+ if(!init3d()){$('v3msg').textContent=window.THREE?'กำลังโหลดโมเดล 3 มิติ…':'โหลดไลบรารี 3 มิติไม่ได้';return}
+ const key=JSON.stringify([M.o.W,M.o.L,M.o.th,M.L1,M.key,M.o.cov,M.o.loop,M.o.lapd,M.o.dwOn,M.o.dwS,M.o.dwL]);if(key===V.key)return;V.key=key;
+ const T=V.T,geo=V.geo,clip=[V.plane],{W,Xf,L1,T:th,xn}=M;clearPick();clearMeasure();
+ while(geo.children.length){const c=geo.children.pop();c.traverse(m=>{m.geometry&&m.geometry.dispose()})}
+ const L={};['conc','ctx','p1','p2','p3','pe','pf'].forEach(k=>{L[k]=new T.Group();L[k].name=k;geo.add(L[k])});
+ V.cm=[];const mConc=new T.MeshStandardMaterial({color:0x9aa5b1,transparent:true,opacity:0.16,depthWrite:false,roughness:1,metalness:0,clippingPlanes:clip});V.cm.push([mConc,0.16,0x9aa5b1,0xb4afa5]);
+ V.em=new T.LineBasicMaterial({color:0x6b7a90,transparent:true,opacity:0.7,clippingPlanes:clip});V.mPl=null;
+ // แผ่นพื้น (แปลนสี่เหลี่ยม/สี่เหลี่ยมคางหมู) หนา T
+ const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(Xf,0);sh.lineTo(Xf,W);sh.lineTo(xn(W),W);sh.closePath();
+ const sg=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false});sg.rotateX(Math.PI/2);
+ const sm=new T.Mesh(sg,mConc);L.conc.add(sm);const se=new T.LineSegments(new T.EdgesGeometry(sg),V.em);L.conc.add(se);
+ // คอหนาชิดสะพาน: หน้าตัดคางหมู ลึก 0.10 ก้น 0.14 ลาด 45° ถึง 0.24 ที่ท้องแผ่น (เฉียงตามขอบ)
+ const hs=new T.Shape();hs.moveTo(0,-th);hs.lineTo(0.24,-th);hs.lineTo(0.14,-th-0.10);hs.lineTo(0,-th-0.10);hs.closePath();const hg=new T.ExtrudeGeometry(hs,{depth:W,bevelEnabled:false});{const pa=hg.attributes.position;for(let i=0;i<pa.count;i++)pa.setX(i,pa.getX(i)+L1*pa.getZ(i)/W);pa.needsUpdate=true;hg.computeVertexNormals()}L.conc.add(new T.Mesh(hg,mConc));L.conc.add(new T.LineSegments(new T.EdgesGeometry(hg),V.em));
+ // คานขอบปลายแผ่น 0.20 x 0.15
+ const bs=new T.Shape();bs.moveTo(Xf-0.30,-th);bs.lineTo(Xf,-th);bs.lineTo(Xf,-th-0.15);bs.lineTo(Xf-0.20,-th-0.15);bs.closePath();const bg=new T.ExtrudeGeometry(bs,{depth:W,bevelEnabled:false});const bm=new T.Mesh(bg,mConc);L.conc.add(bm);const be=new T.LineSegments(new T.EdgesGeometry(bg),V.em);L.conc.add(be);
+ // พื้นสะพาน/คอสะพาน (บริบท)
+ const cg=new T.BoxGeometry(1.2,0.55,W);const cmh=new T.Mesh(cg,mConc);cmh.position.set(-0.6-0.01,-0.275+0.0,W/2);L.ctx.add(cmh);const ce=new T.LineSegments(new T.EdgesGeometry(cg),V.em);ce.position.copy(cmh.position);L.ctx.add(ce);
+ const cg2=new T.BoxGeometry(0.45,0.45,W);const c2=new T.Mesh(cg2,mConc);c2.position.set(0.225-0.005+0.0,-th-0.225-0.0,W/2);c2.position.x=0.0-0.1;L.ctx.add(c2);const ce2=new T.LineSegments(new T.EdgesGeometry(cg2),V.em);ce2.position.copy(c2.position);L.ctx.add(ce2);
+ // เหล็กเสริม
+ const PL=[],SG={p1:[],p2:[],p3:[],pe:[],pf:[]};
+ M.polys.forEach(p=>{const id=PL.length;let len=0;for(let i=1;i<p.pts.length;i++){const a=p.pts[i-1],b=p.pts[i];len+=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);SG[p.part].push([a,b,p.d/2000,id])}PL.push({k:p.part,m:p.m,d:p.lab,dmm:p.d,len,pts:p.pts,r:p.d/2000})});
+ const up=new T.Vector3(0,1,0),dm=new T.Object3D(),A=new T.Vector3(),Bv=new T.Vector3();V.PL=PL;V.bars=[];
+ Object.keys(SG).forEach(k=>{const by={};SG[k].forEach(s2=>{const d=PL[s2[3]].d;(by[d]=by[d]||[]).push(s2)});
+  Object.keys(by).forEach(d=>{const L2=by[d],mat=new T.MeshStandardMaterial({color:barColor(k,d),roughness:0.5,metalness:0.25,clippingPlanes:clip});
+   const im=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6),mat,L2.length);
+   L2.forEach(([a,b,r],j)=>{A.set(...a);Bv.set(...b);const len=A.distanceTo(Bv)||1e-4;dm.position.copy(A).add(Bv).multiplyScalar(0.5);dm.quaternion.setFromUnitVectors(up,Bv.clone().sub(A).normalize());dm.scale.set(r,len,r);dm.updateMatrix();im.setMatrixAt(j,dm.matrix)});
+   im.instanceMatrix.needsUpdate=true;im.userData={ids:L2.map(x=>x[3]),lay:k,d:String(d)};V.bars.push(im);L[k].add(im)})});
+ V.ext={x0:0,x1:Xf,tot:Xf,W,T:th};
+ applyLayers();applyEx();applyCut();applySolid();applyBarColors();applyReal();setView(V.view,true);
+}
+
+function init3d(){
+ if(V.ok)return true;if(!window.THREE||!THREE.OrbitControls)return false;
+ const T=THREE,box=$('v3');
+ const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1));rd.localClippingEnabled=true;box.appendChild(rd.domElement);
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(35,1,0.01,800);cam.up.set(0,1,0);
+ const hemi=new T.HemisphereLight(0xffffff,0x8090a0,0.9);sc.add(hemi);const dl=new T.DirectionalLight(0xffffff,0.6);dl.position.set(3,6,4);sc.add(dl);
+ const ctl=new T.OrbitControls(cam,rd.domElement);ctl.enableDamping=true;ctl.dampingFactor=0.12;
+ const root=new T.Group();sc.add(root);const geo=new T.Group(),mg=new T.Group();root.add(geo);root.add(mg);
+ const plane=new T.Plane(new T.Vector3(0,0,-1),1e4);
+ Object.assign(V,{ok:true,T,rd,sc,cam,ctl,root,geo,mg,plane,box,hemi,dl});window.__v3=V;
+ const size=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ new ResizeObserver(size).observe(box);size();
+ const loop=()=>{ctl.update();rd.render(sc,cam);mLabels();requestAnimationFrame(loop)};loop();
+ let dn=null;rd.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
+ rd.domElement.addEventListener('pointerup',e=>{if(!dn)return;const m=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]);dn=null;if(m>6)return;if(MS.on){const p=mPick(e);if(p)mAdd(p)}else barPick(e)});
+ $('v3msg').textContent='';return true;
+}
+
+function barColor(lay,d){return $('cmode').value==='size'?(DCOL[d]??0x888888):LCOL[lay]}
+function applyBarColors(){if(!V.bars)return;const off=new Set([...document.querySelectorAll('#sizes input[data-d]')].filter(c=>!c.checked).map(c=>c.dataset.d)),rl=$('real').checked;
+ V.bars.forEach(im=>{const d0=im.userData.d;im.material.color.set(rl?0x5d5148:barColor(im.userData.lay,d0));im.material.metalness=rl?0.55:0.25;im.material.roughness=rl?0.6:0.5;im.visible=!off.has(d0)});
+ $('sizes').querySelectorAll('.lsw').forEach(i=>i.style.opacity=1);document.querySelectorAll('#layers .lsw').forEach(i=>i.style.opacity=$('cmode').value==='size'?0.35:1)}
+function sizeBar(byD,N){const off=new Set([...document.querySelectorAll('#sizes input[data-d]')].filter(c=>!c.checked).map(c=>c.dataset.d));
+ $('sizeChips').innerHTML=Object.keys(byD).sort((a,b)=>a-b).map(d=>`<label class="tog"><input type="checkbox" data-d="${d}" ${off.has(d)?'':'checked'}><i style="background:#${hex6(DCOL[d])}"></i>${dnm(d)} · ${f0(byD[d].kg*N)} กก.</label>`).join('')}
+// ---- click a bar to identify it
+let PICK=null;
+function clearPick(){if(PICK&&PICK.grp){PICK.grp.parent&&PICK.grp.parent.remove(PICK.grp);PICK.grp.traverse(m=>m.geometry&&m.geometry.dispose())}PICK=null;$('binfo').hidden=true}
+function cutX(){const e=V.ext;return e.W*(+$('cutx').value)/100}
+function visAnc(o){while(o){if(!o.visible)return false;o=o.parent}return true}
+function barPick(ev){
+ const T=V.T,r=V.rd.domElement.getBoundingClientRect(),nd=new T.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+ const rc=new T.Raycaster();rc.setFromCamera(nd,V.cam);const cut=+$('cutx').value?cutX():1e9;
+ const hits=rc.intersectObjects(V.geo.children,true).filter(h=>h.object.isMesh&&visAnc(h.object)&&h.point.z<=cut+1e-6);
+ const hit=hits.find(h=>h.object.isInstancedMesh);
+ if(!hit||(hits[0]!==hit&&!hits[0].object.material.transparent)){clearPick();return}
+ const id=hit.object.userData.ids[hit.instanceId],b=V.PL[id];clearPick();
+ const grp=new T.Group(),mat=new T.MeshBasicMaterial({color:0xff2d55,depthTest:false,transparent:true,opacity:0.9}),up=new T.Vector3(0,1,0);
+ for(let i=1;i<b.pts.length;i++){const A=new T.Vector3(...b.pts[i-1]),B=new T.Vector3(...b.pts[i]);const m=new T.Mesh(new T.CylinderGeometry(1,1,1,8),mat);m.position.copy(A).add(B).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(up,B.clone().sub(A).normalize());const rr=Math.max(b.r*1.6,0.008);m.scale.set(rr,A.distanceTo(B)||1e-4,rr);m.renderOrder=9;grp.add(m)}
+ V.root.add(grp);PICK={grp,id};
+ const rr=curRows.filter(r=>r.m===b.m);
+ const tb=rr.map(r=>`<tr><td><b>${r.m}</b></td><td>${r.lab}</td><td class="r num">${f0(r.cut)}</td><td class="r num">${r.q}</td><td>${r.note}</td></tr>`).join('');
+ const sw=`<i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#${hex6(DCOL[b.d])};vertical-align:-1px"></i>`;
+ const where=({p1:'① เหล็กตามยาว',p2:'② เหล็กขวาง ชั้นบน',p3:'③ เหล็กขวาง ชั้นล่าง',pe:'เหล็กขอบชิดสะพาน',pf:'เหล็กขอบปลายแผ่น'})[b.k]||'';
+ $('binfo').innerHTML=`<button type="button" class="bx" aria-label="ปิด">×</button><div style="font-size:16px;font-weight:700">${sw} ${b.m||'–'} · ${dnm(b.d)}</div>
+  <div class="mute" style="font-size:13px">${where}</div>
+  <div style="margin:4px 0">ยาวเส้นนี้ในโมเดล <b class="num">${b.len.toFixed(3)} ม.</b> <span class="mute" style="font-size:12px">(แกนเหล็ก ปัดขึ้นทีละ 5 ซม. ในตาราง)</span></div>
+  ${tb?`<div class="scroll"><table class="mini"><thead><tr><th>Mark</th><th>ขนาด</th><th class="r">ยาวตัด (มม.)</th><th class="r">จำนวน/แผ่น</th><th>รายละเอียดใน Bar Cut List</th></tr></thead><tbody>${tb}</tbody></table></div>`:'<div class="mute" style="font-size:13px">ชิ้นนี้ไม่อยู่ใน Bar Cut List</div>'}`;
+ $('binfo').hidden=false;$('binfo').querySelector('.bx').onclick=clearPick}
+// ---------- realistic render ----------
+function realTex(){if(V.tex)return V.tex;const T=V.T;
+ const mk=(w,f)=>{const c=document.createElement('canvas');c.width=c.height=w;f(c.getContext('2d'),w);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,V.rd.capabilities.getMaxAnisotropy());t.encoding=T.sRGBEncoding;return t};
+ let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const noise=(base,amp,blot,pores)=>(x,w)=>{const im=x.createImageData(w,w);for(let i=0;i<w*w;i++){const v=base+(rnd()-0.5)*amp;im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v-3;im.data[i*4+3]=255}x.putImageData(im,0,0);
+  for(let i=0;i<blot;i++){const g=rnd()<0.5?0:255;x.fillStyle=`rgba(${g},${g},${g},0.018)`;x.beginPath();x.arc(rnd()*w,rnd()*w,6+rnd()*w/9,0,7);x.fill()}
+  for(let i=0;i<pores;i++){x.fillStyle='rgba(40,40,40,0.35)';x.beginPath();x.arc(rnd()*w,rnd()*w,0.4+rnd()*1.1,0,7);x.fill()}};
+ const con=mk(512,noise(212,14,40,220));
+ const gnd=mk(256,(x,w)=>{const im=x.createImageData(w,w);for(let i=0;i<w*w;i++){const r=rnd();im.data[i*4]=96+r*44;im.data[i*4+1]=82+r*38;im.data[i*4+2]=58+r*28;im.data[i*4+3]=255}x.putImageData(im,0,0)});gnd.repeat.set(80,80);
+ const sky=mk(256,(x,w)=>{const g=x.createLinearGradient(0,0,0,w);g.addColorStop(0,'#7fa6d6');g.addColorStop(0.55,'#c9dcef');g.addColorStop(1,'#eef2f4');x.fillStyle=g;x.fillRect(0,0,w,w)});
+ return V.tex={con,gnd,sky}}
+function applyReal(){if(!V.ok||!V.cm.length)return;const T=V.T,on=$('real').checked,rd=V.rd,e=V.ext;
+ rd.shadowMap.enabled=on;rd.shadowMap.type=T.PCFSoftShadowMap;rd.toneMapping=on?T.ACESFilmicToneMapping:T.NoToneMapping;rd.toneMappingExposure=1.05;rd.outputEncoding=on?T.sRGBEncoding:T.LinearEncoding;
+ const tx=on?realTex():null;V.sc.background=on?tx.sky:null;V.hemi.intensity=on?0.55:0.9;V.hemi.color.set(on?0xdfeaf7:0xffffff);V.hemi.groundColor.set(on?0x6d6150:0x8090a0);V.dl.intensity=on?0.25:0.6;
+ if(!V.sun){const s=new T.DirectionalLight(0xfff0dc,1.6);s.castShadow=true;s.shadow.mapSize.set(2048,2048);s.shadow.bias=-0.0004;s.shadow.normalBias=0.01;V.sc.add(s);V.sc.add(s.target);V.sun=s;
+  const g=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshStandardMaterial({roughness:1,metalness:0}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;V.sc.add(g);V.gnd=g}
+ V.sun.visible=on;V.gnd.visible=on;
+ if(on&&e){const cx=e.x1/2,R0=Math.max(e.tot/2+3,6);V.sun.target.position.set(cx,0,e.W/2);V.sun.position.set(cx-R0*0.35,R0*0.7+4,e.W/2+R0*0.55+3);const c=V.sun.shadow.camera;c.left=-R0;c.right=R0;c.top=R0;c.bottom=-R0;c.near=1;c.far=R0*3+30;c.updateProjectionMatrix();V.gnd.position.set(cx,-(e.T+0.40),e.W/2);V.gnd.material.map=tx.gnd;V.gnd.material.needsUpdate=true}
+ V.cm.forEach(([m,op,c0,c1])=>{m.map=on?tx.con:null;m.color.set(on?c1:c0);const s=on||$('solid').checked;m.transparent=!s;m.opacity=s?1:op;m.depthWrite=s;m.roughness=on?0.93:1;m.needsUpdate=true});
+ V.em.opacity=on?0.07:($('solid').checked?0.9:0.7);V.em.color.set(on||$('solid').checked?0x3c4654:0x6b7a90);V.em.needsUpdate=true;
+ if(V.mPl){V.mPl.color.set(on?0x8d949b:0x2a9d5c);V.mPl.metalness=on?0.85:0.5;V.mPl.roughness=on?0.35:0.4;V.mPl.needsUpdate=true}
+ V.geo.traverse(o=>{if(o.isMesh){o.castShadow=on;o.receiveShadow=on}});
+ applyBarColors();(V.bars||[]).forEach(im=>{im.material.needsUpdate=true})}
+function applySolid(){if(!V.ok||!V.cm.length)return;if($('real').checked)return applyReal();const s=$('solid').checked;V.cm.forEach(([m,op])=>{m.transparent=!s;m.opacity=s?1:op;m.depthWrite=s;m.needsUpdate=true});V.em.opacity=s?0.9:0.7;V.em.color.set(s?0x3c4654:0x6b7a90)}
+// ---------- measure ----------
+const MS={on:false,pts:[],items:[]};
+function clearMeasure(){if(V.mg)while(V.mg.children.length){const c=V.mg.children.pop();c.geometry&&c.geometry.dispose()}MS.items.forEach(it=>it.el.remove());MS.items=[];MS.pts=[];mStatus()}
+function mStatus(){$('msrv').textContent=!MS.on?(MS.items.length?'':'กด “วัดระยะ” แล้วคลิก 2 จุดบนโมเดล'):MS.pts.length?'เลือกจุดที่ 2…':'คลิกจุดที่ 1 บนคอนกรีต/เหล็ก (ล้อเมาส์หมุนดูได้ตามปกติ)'}
+function mPick(ev){
+ const T=V.T,r=V.rd.domElement.getBoundingClientRect(),nd=new T.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+ const rc=new T.Raycaster();rc.setFromCamera(nd,V.cam);const cut=+$('cutx').value?cutX():1e9;V.root.updateMatrixWorld(true);
+ const hit=rc.intersectObjects(V.geo.children,true).find(h=>h.object.isMesh&&visAnc(h.object)&&h.point.z<=cut+1e-6);if(!hit)return null;
+ let p=hit.point.clone();
+ if($('snap').checked&&hit.face&&!hit.object.isInstancedMesh){const P=hit.object.geometry.attributes.position,mw=hit.object.matrixWorld;
+  const vs=[hit.face.a,hit.face.b,hit.face.c].map(i=>new T.Vector3(P.getX(i),P.getY(i),P.getZ(i)).applyMatrix4(mw));
+  const xs=vs.map(v=>v.z),longi=Math.max(...xs)-Math.min(...xs)>0.02;
+  const scr=v=>{const q=v.clone().project(V.cam);return new T.Vector2((q.x+1)/2*r.width,(1-q.y)/2*r.height)},ms=new T.Vector2(ev.clientX-r.left,ev.clientY-r.top);
+  const cands=vs.map(v=>v.clone());if(cut<1e8&&longi)vs.forEach(v=>cands.push(new T.Vector3(v.x,v.y,cut)));
+  let best=null,bd=16;cands.forEach(c=>{if(c.z>cut+1e-6)return;const d=scr(c).distanceTo(ms);if(d<bd){bd=d;best=c}});if(best)p=best}
+ return V.root.worldToLocal(p)}
+function mAdd(p){const T=V.T;
+ const s=new T.Mesh(new T.SphereGeometry(0.012,12,8),new T.MeshBasicMaterial({color:0xff2d55,depthTest:false}));s.renderOrder=10;s.position.copy(p);V.mg.add(s);
+ MS.pts.push(p);if(MS.pts.length<2){mStatus();return}
+ const [a,b]=MS.pts;MS.pts=[];const g=new T.BufferGeometry().setFromPoints([a,b]);const ln=new T.Line(g,new T.LineBasicMaterial({color:0xff2d55,depthTest:false}));ln.renderOrder=10;V.mg.add(ln);
+ const d=a.distanceTo(b),dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y),dz=Math.abs(b.z-a.z);
+ const el=document.createElement('div');el.className='mlab';el.innerHTML=`${d.toFixed(3)} ม.`;V.box.appendChild(el);
+ MS.items.push({a,b,el});$('msrv').innerHTML=`ล่าสุด <b class="num">${d.toFixed(3)} ม.</b> · ตามความยาวเข็ม ${dx.toFixed(3)} · แนวดิ่ง ${dy.toFixed(3)} · แนวขวาง ${dz.toFixed(3)} ม.`}
+function mLabels(){if(!MS.items.length)return;const r=V.box.getBoundingClientRect();MS.items.forEach(it=>{const w=it.a.clone().add(it.b).multiplyScalar(0.5);V.root.localToWorld(w);const q=w.project(V.cam);it.el.style.display=q.z>1?'none':'';it.el.style.left=((q.x+1)/2*r.width)+'px';it.el.style.top=((1-q.y)/2*r.height)+'px'})}
+// ---------- view controls ----------
+function applyLayers(){if(!V.ok)return;document.querySelectorAll('#layers input').forEach(cb=>{const g=V.geo.getObjectByName(cb.dataset.l);if(g)g.visible=cb.checked})}
+function applyEx(){const k=+$('ex').value;$('exv').textContent=k;if(V.ok)V.root.scale.set(1,k,1)}
+function applyCut(){const v=+$('cutx').value;$('cutv').textContent=v?v+'% ของความกว้าง':'ไม่ตัด';if(!V.ok||!V.ext)return;V.plane.constant=v?cutX():1e4}
+function setView(c,keep){
+ V.view=c;document.querySelectorAll('#cam button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));if(!V.ok||!V.ext)return;
+ if(c==='sec'&&!keep){if(+$('cutx').value===0){$('cutx').value=50;applyCut()}if(+$('ex').value<6){$('ex').value=6;applyEx()}}
+ V.cam.fov=(c==='sec'||c==='top')?14:35;V.cam.updateProjectionMatrix();const e=V.ext,X=e.x1,W=e.W,k=+$('ex').value,hf=Math.atan(Math.tan(V.cam.fov*Math.PI/360)*V.cam.aspect),fit=(w)=>w/2/Math.tan(hf)*1.15,yc=-e.T*k/2;
+ if(c==='sec'){const z=+$('cutx').value===0?W/2:cutX();V.ctl.target.set(X/2,yc,z);V.cam.position.set(X/2,yc+0.05,z+Math.max(fit(X),2.5));V.ctl.update();return}
+ if(c==='top'){V.ctl.target.set(X/2,0,W/2);const d=Math.max(fit(Math.max(X*1.05,W*1.6)),3);V.cam.position.set(X/2+0.001,d,W/2+0.001);V.ctl.update();return}
+ if(c==='near'){V.ctl.target.set(0.5,yc,W/2);V.cam.position.set(-2.2,1.6+0.3*k,W/2+3.2);V.ctl.update();return}
+ if(c==='far'){V.ctl.target.set(X-0.5,yc,W/2);V.cam.position.set(X+2.2,1.6+0.3*k,W/2+3.2);V.ctl.update();return}
+ const cx=X/2,d=Math.max(fit(Math.max(X,W)*1.15)*1.3,5);V.ctl.target.set(cx,yc,W/2);V.cam.position.set(cx-d*0.3,d*0.55,W/2+d*0.8);V.ctl.update();
+}
+$('cam').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.c)});
+$('layers').addEventListener('change',applyLayers);
+$('cutx').addEventListener('input',applyCut);
+$('ex').addEventListener('input',applyEx);
+$('solid').addEventListener('change',applySolid);$('real').addEventListener('change',applyReal);
+$('sizes').addEventListener('change',applyBarColors);
+$('solidOnly').addEventListener('click',()=>{$('solid').checked=true;document.querySelectorAll('#layers input').forEach(cb=>{cb.checked=cb.dataset.l==='conc'});applyLayers();applySolid()});
+$('msr').addEventListener('click',()=>{MS.on=!MS.on;MS.pts=[];$('msr').setAttribute('aria-pressed',MS.on);$('v3').classList.toggle('measuring',MS.on);mStatus()});
+$('msrClr').addEventListener('click',clearMeasure);mStatus();
+
+
+render();
+}
+</script>
+<script>
+(function(){const blank=c=>{try{const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h).data;let n=0,r0=d[0],g0=d[1],b0=d[2];for(let i=0;i<d.length;i+=4*97){if(Math.abs(d[i]-r0)+Math.abs(d[i+1]-g0)+Math.abs(d[i+2]-b0)>12)n++}return n<20}catch(e){return true}};
+const cap=()=>{try{const V=window.__v3;if(!(V&&V.rd&&V.sc&&V.cam))return;const rd=V.rd,el=rd.domElement,w=el.width,h=el.height,out=document.createElement('canvas');out.width=w;out.height=h;const cx=out.getContext('2d');
+ rd.render(V.sc,V.cam);cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(el,0,0,w,h);
+ if(blank(out)&&V.T){const rt=new V.T.WebGLRenderTarget(w,h),buf=new Uint8Array(w*h*4);rd.setRenderTarget(rt);rd.render(V.sc,V.cam);rd.readRenderTargetPixels(rt,0,0,w,h,buf);rd.setRenderTarget(null);rt.dispose();
+  const im=cx.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(buf.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);cx.putImageData(im,0,0)}
+ const img=document.getElementById('prt3');img.src=out.toDataURL('image/jpeg',0.9)}catch(e){}};
+window.addEventListener('beforeprint',cap);
+const dl=()=>{cap();const d=document.documentElement.cloneNode(true);d.querySelectorAll('script').forEach(x=>x.remove());
+ const cv=d.querySelector('#v3 canvas');cv&&cv.remove();{const v=d.querySelector('#v3');if(v){v.style.height='auto';v.style.minHeight='0'}const im=d.querySelector('#prt3');if(im){im.style.cssText='display:block;max-width:100%;max-height:420px;margin:0 auto'}}['#licFoot','#credTop'].forEach(q=>{const e=d.querySelector(q);e&&e.remove()});
+ d.querySelectorAll('canvas').forEach(x=>x.remove());
+ const st=d.querySelector('#printCss');if(st)st.textContent=st.textContent.replace('@media print{','@media all{');
+ d.querySelector('body').insertAdjacentHTML('beforeend','<script>addEventListener("load",()=>setTimeout(()=>print(),600))<\/script>');
+ const img=d.querySelector('#prt3');if(img)img.setAttribute('src',document.getElementById('prt3').src);
+ const html='<!DOCTYPE html>\n'+d.outerHTML,m=document.getElementById('prMsg');
+ const fb=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='BarCutList_Report.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+ const ok='บันทึกแล้ว เปิดไฟล์ BarCutList_Report.html ในเบราว์เซอร์ จะขึ้นหน้าต่างพิมพ์เอง';
+ try{(window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null)).then(D=>{if(!D){fb();m.textContent=ok;return}return D.save({filename:'BarCutList_Report.html',data:html}).then(()=>{m.textContent=ok}).catch(e=>{m.textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก':'บันทึกไฟล์ไม่ได้ในมุมมองนี้ ลองเปิดหน้าเว็บในเบราว์เซอร์โดยตรง'})})}catch(e){fb()}};
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest.bind(e.target);if(!c)return;if(c('#prDl'))dl();else if(c('#prBtn')){cap();try{window.print()}catch(x){}setTimeout(()=>{document.getElementById('prMsg').textContent='ถ้าไม่มีหน้าต่างพิมพ์ขึ้น ให้กด “ดาวน์โหลดไฟล์รายงาน” แทน'},800)}})})();
+</script>
+<footer id="licFoot" data-author="1" style="margin:30px max(5vw,16px) 20px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);line-height:1.6">ผู้จัดทำ: <b>นายณัฐพล กันทะอาสวะ</b> วิศวกรโยธาปฏิบัติการ กรมทางหลวง · ถอดแบบจากแบบมาตรฐานกรมทางหลวง AP-101, AP-102 (Bridge Approach Slab) · ให้ใช้ตามสภาพ ผู้ใช้ต้องตรวจสอบผลลัพธ์กับแบบมาตรฐานและวิศวกรผู้รับผิดชอบก่อนใช้งานจริง</footer>
+<script>
+(function(){const A='นายณัฐพล กันทะอาสวะ',T='ผู้จัดทำ: <b>'+A+'</b> วิศวกรโยธาปฏิบัติการ กรมทางหลวง · ถอดแบบจากแบบมาตรฐานกรมทางหลวง AP-101, AP-102 (Bridge Approach Slab) · ให้ใช้ตามสภาพ ผู้ใช้ต้องตรวจสอบผลลัพธ์กับแบบมาตรฐานและวิศวกรผู้รับผิดชอบก่อนใช้งานจริง';
+let busy=0;const fix=()=>{if(busy)return;busy=1;try{let f=document.getElementById('licFoot');if(!f){f=document.createElement('footer');f.id='licFoot';f.setAttribute('data-author','1');f.style.cssText='margin:30px max(5vw,16px) 20px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);line-height:1.6';document.body.appendChild(f)}
+ if(f.innerHTML!==T)f.innerHTML=T;if(f.style.display==='none'||f.hidden||f.style.visibility==='hidden'||f.style.opacity==='0'||f.style.fontSize==='0px'){f.style.display='';f.hidden=false;f.style.visibility='';f.style.opacity='';f.style.fontSize='13px'}
+ if(document.body.lastElementChild!==f&&!document.querySelector('script:last-of-type~#licFoot'))document.body.appendChild(f);
+ const t=document.getElementById('credTop');if(!t){const h=document.getElementById('src');if(h){const d=document.createElement('div');d.id='credTop';d.className='mute';d.style.cssText='font-size:14px;margin-top:2px';d.textContent='ผู้จัดทำ: '+A+' วิศวกรโยธาปฏิบัติการ กรมทางหลวง';h.insertAdjacentElement('afterend',d)}}else{if(t.textContent.indexOf(A)<0)t.textContent='ผู้จัดทำ: '+A+' วิศวกรโยธาปฏิบัติการ กรมทางหลวง';if(t.style.display==='none'||t.hidden||t.style.visibility==='hidden'||t.style.fontSize==='0px'){t.style.display='';t.hidden=false;t.style.visibility='';t.style.fontSize='14px'}}}catch(e){}busy=0};
+const go=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','hidden','class']});setInterval(fix,1500)};
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go()})();
+</script>
+</body>
+</html>
